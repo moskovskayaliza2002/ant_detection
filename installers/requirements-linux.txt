@@ -1,0 +1,44 @@
+# Linux dependencies for ant_detection (Python 3.10 - 3.12).
+#
+# PyTorch is installed separately by the installer, because the wheel depends on
+# the graphics card (CPU / CUDA). The lines below are kept so that a plain
+# `pip install -r installers/requirements-linux.txt` also produces a working
+# environment (CPU build of PyTorch).
+#
+# Keep this file in sync with requirements-win.txt (the Windows file additionally
+# contains PyInstaller).
+
+# --- core ---
+numpy>=1.24,<2
+opencv-python>=4.8,<4.11
+PyQt5>=5.15,<5.16
+
+# --- detection ---
+# torch 2.5.1 / torchvision 0.20.1: the last pair where torch.load() defaults to
+# weights_only=False, which ultralytics 8.2 needs to load a .pt checkpoint.
+torch>=2.1,<2.6
+torchvision>=0.16,<0.21
+ultralytics>=8.1,<8.4
+lap>=0.5.12
+
+# --- ResNet (Keypoint R-CNN) training ---
+albumentations>=1.3,<2
+pycocotools>=2.0.7
+Pillow>=10.0
+
+# --- tracking ---
+filterpy>=1.4.5
+scipy>=1.10
+
+# --- analysis ---
+pandas>=2.0,<3
+matplotlib>=3.7,<3.10
+openpyxl>=3.1
+XlsxWriter>=3.1
+xlrd>=2.0
+shapely>=2.0
+
+# --- configuration files ---
+PyYAML>=6.0
+ruamel.yaml>=0.17
+oyaml>=1.0

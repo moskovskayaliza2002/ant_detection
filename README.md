@@ -1,339 +1,153 @@
-# Ant detection
-## Вступление
-В настоящее время в робототехнике активно развивается направление создания биоподобных систем. Муравьиная семья – интересный и информативный модельный объект для их формирования.
+# Ant detection — automated analysis of ant behaviour
 
-При работе с муравьями биологам необходимо описывать их поведение. Самым доступным способом это сделать является наблюдение. Исследование данных с видеозаписей имеет преимущество над наблюдением в реальном времени: это точнее и более информативно. Однако, вместе с этим, занимает много времени.
+**English** | [Русский](README.ru.md)
 
-Для частичной автоматизации процесса предлагается сделать детектор муравьев на видеозаписях, для последующей обработки данных, полученных от детектора.
+![Main window](assets/images/main_window.png)
 
-## Данные
-1. Трёхканальные изображения
-2. Разметка объектов проводится через утилиту **Label Studio** и  дает выход в формате *.json*, один файл для всех изображений.
-3. Описание объекта представляет из себя:
-    - Ограничивающую рамку. Описывается двумя точками: левой верхней точкой и правой нижней.
-    - Ключевые точки. Точка, обозначающая центр головы - H. Точка, обозначающая центр брюшка - A.
-    
-![Screenshot](data.png "Аннотация объекта")
+**Ant detection** is a system for automatic detection, tracking and quantitative
+analysis of ant behaviour on video. It was developed for myrmecologists: instead
+of hours of manual frame-by-frame counting, the program finds the ants, follows
+each individual and calculates the characteristics that biologists usually
+measure by hand.
 
-С инструкцией и форматом разметки можно ознакомиться в [файле](./label_studio.md).
-А получить предварительно размеченный датасет можно по [ссылке](https://www.kaggle.com/datasets/elizamoscovskaya/ant-2-keypoints-dataset)
+The project combines two detectors, a multi-object tracker and three ready
+analyses, behind a desktop application and a set of command-line scripts.
 
-## Архитектура детектора
-В качестве детектора используется:
-1. Модель: *Keypoint R-CNN*
-2. Магистраль: *ResNet-50-FPM (Feature Pyramid Network)*
-3. Фреймворк: *Pytorch*
+## What the system does
 
+| Step | What happens |
+| --- | --- |
+| **Detection** | Every frame is split into 12 overlapping crops (3 × 4) and each crop is processed by the detector. The ant is described by a bounding box and two keypoints — the centre of the head and the centre of the abdomen. |
+| **Tracking** | An extended Kalman filter links detections between frames into trajectories, taking the position, angle, speed and angular speed of the ant into account. |
+| **Analysis** | Trajectories are converted to real coordinates (perspective transformation) and used to calculate dynamic density, mean speed or traffic intensity. |
 
-| Имя/Дата | Датасет | Точность mAP | Ошибка ключевых точек |
+Two detectors are supported and can be switched in the GUI:
+
+| Model | Speed | Accuracy | Recommended for |
 | --- | --- | --- | --- |
-| [20230216-180517](https://github.com/moskovskayaliza2002/ant_detection/releases/tag/v1.0.0/full_weights.pth) | [ant-2-keypoints-dataset](https://www.kaggle.com/datasets/elizamoscovskaya/ant-2-keypoints-dataset) + аугментация| 0.92 | 0.4 радиана |
+| **YOLOv8-pose** | fast | good | laboratory arenas, long videos, experiments |
+| **Keypoint R-CNN (ResNet-50 FPN)** | slow | higher | final processing, difficult frames |
 
-### Обучение
-Данные для обучения переводятся в формат *DataLoader*. Для этого нужно распарсить полученные данные с разметчика. Для этого нужно запустить файл *parser.py*. Затем файл *universal_intersection.py*, который разрежет изображения на указанное количество частей по вертикали и горизонтали, и разделит оригинальные аннотации для новых изображений.
+Both models see the same annotations, so you can process a video with one model
+and re-check the doubtful fragments with the other.
 
-Полученные данные можно передавать в обучение, запустите файл *RCNN_model.py*.
+## Quantitative characteristics
 
-### Тестирование
-Тестирование может проводиться в одном из трех режимов:
-1. Тестирование на единственном изображении
-2. Тестирование на пакете изображений
-3. Тестирование на видео
+### Dynamic density
 
-Данные для тестирования также переводятся в формат *DataLoader*, однако разрезать изображения не нужно, так что достаточно запустить файл *parser.py* (только для изображений, т.к. для них доступно отображение настоящей разметки. Для видео доступно отображение только предиктов).
+The number of ants inside a selected area per minute. The user marks an area with
+four points and gets a graph of the density over the whole video.
 
-Полученные данные можно передавать в тестирование, запустите файл *universal_RCNN_test.py*. 
+![Dynamic density](assets/images/dynamic_density.png)
 
-## Архитектура отслеживания
-В качестве метода оценки положения используется расширенный фильтр Калмана. В файле *ekf.py* находится описание класса фильтра, его использование описано в файле *ekf_tracker_test.py*. Работа фильтра заключается в предсказании нового состояния по старому, а также в обновлении этого состояния по внешним измерениям. Внешние измерения это те, что получаются на выходе от детектора. Состояние объекта описывается пятью величинами: координатами x,y центра объекта, углом, скоростью и угловой скоростью. 
+### Mean speed
 
-![Screenshot](ekf.png "Алгоритм фильтра Калмана")
+For every ant: path length, displacement, stop time, travel time and mean speed
+with and without stops — in metres and metres per second.
 
-## Инструкция по скачиванию всех необходимых материалов:
-### Шаг 1: Скачайте Python c официального сайта
-Откройте терминал (консоль) и выполните следующую команду:
+![Mean speed](assets/images/mean_speed.png)
 
-    sudo apt install python3 -y
-    
-Она установит последнюю версию Python, если она не установлена.
+### Traffic intensity
 
-Также вам понадобится *pip3*. Для этого выполните следующую команду в терминале:
+The number of ants crossing a user-defined line per minute, in both directions.
 
-    sudo apt install python3-pip -y
-    
-### Шаг 2: Копирование всего кода
-Затем, нужно скачать данный репозиторий. Для этого создайте папку на компьютере, назовите ее допустим *ant_detection*. Перейдите в нее, затем кликните правой кнопкой мыши по любой области и нажмите **Actions -> Open Terminal Here**. У вас откроется командная строка, выполните в ней следующую команду для установки *git*:
+![Traffic intensity](assets/images/traffic_intensity.png)
 
-    sudo apt install git
-    
-Теперь вы можете клонировать репозиторий с кодом, для этого выполните следующую команду в терминале:
+## Quick start
 
-    git clone https://github.com/moskovskayaliza2002/ant_detection.git
-    
+### Windows
 
-### Шаг 3: Скачивание необходимых библиотек
-Для компиляции файлов этого репозитория, необходимо установить некоторые модули:
+1. Install **Python 3.12** (64-bit) and enable *Add python.exe to PATH*.
+2. Download the project and extract it to a short path, for example `C:\ant_detection`.
+3. Run `installers\install_windows.bat` (creates `.venv`, installs PyTorch and all dependencies).
+4. Put the model weights into `best_model/` — see [Models](docs/en/models.md).
+5. Run `installers\run_gui.bat`.
 
-    pip3 install json numpy glob opencv-python pycocotools torch torchvision albumentations matplotlib yaml filterpy
+Full instruction: [Installation on Windows](docs/en/install-windows.md).
 
-## Инструкция по подсчету динамической плотности
-**ВНИМАНИЕ, ДАННАЯ ИНСТРУКЦИЯ ПРЕДНАЗНАЧЕНА ДЛЯ ЗАПУСКА НА ОС LINUX**
-### Шаг 1: Детекции
-Для начала нужно получить файл с предсказанными ограничивающими рамками и ключевыми точками объектов. Для запуска программы, что это сделает, перейдите в папку со всем кодом. Затем кликните правой кнопкой мыши по любой области и нажмите **Actions -> Open Terminal Here**. У вас откроется командная строка, теперь вам нужно запустить код строкой следующей конструкции: 
+### Ubuntu / Linux
 
-    python3 universal_RCNN_test.py --test_data_path <Путь до видео, что нужно обработать> --model_path <Путь до весов модели>
-    
-Чтобы получить веса модели, перейдите по [ссылке](https://github.com/moskovskayaliza2002/ant_detection/releases/tag/v1.0.0) и скачайте файл *full_weights*. Пути нужно передавать полные. Например видео находится в папке "Leto2022" директории документов. Тогда, строка запуска будет выглядеть как:
+```bash
+git clone <repository-url> ant_detection
+cd ant_detection
+bash installers/install_ubuntu.sh
+bash installers/run_gui.sh
+```
 
-    python3 universal_RCNN_test.py --test_data_path /home/ubuntu/Documents/Leto2022/video.mp4 --model_path /home/ubuntu/Downloads/full_weights.pth 
-    
-**Внимание:** на момент релиза v1.0.0 обработка работает только с видеофайлами формата *mp4* и *MOV*.
+Full instruction: [Installation on Ubuntu](docs/en/install-ubuntu.md).
 
-По завершении выполнения в командной строке вы увидите строчку с информацией о времени начала и конца обработки, а в папке с исходным видео появятся еще два файла: *video_pred.mp4* - видео с отрисованными ограничивающими рамками и ключевыми точками муравьев, и *video.yml* - координаты этих рамок и точек.
-    
-### Шаг 2: Траектории
-Динамическая плотность рассчитывается из траекторий с временными метками. Чтобы их получить, нужно запустить файл *ekf_tracker_test.py*. В командную строку нужно вбить следующую строку:
+## Models
 
-    python3 ekf_tracker_test.py --yaml_path /home/ubuntu/Documents/Leto2022/video.yml --video_path /home/ubuntu/Documents/Leto2022/video.mp4 --min_score 0.9 --visualisation True
-    
-Где *min_score*, это значения уверенности траекторий, при достижении которого, детекция считается истинной.
-По завершении выполнения программы в папке с исходным видео появится два новых файла: *video_tracks.mp4* - видео с нарисованными траекториями и *video_tracks.txt* - траектории в текстовом виде для анализа следующей программой. Если в строке запуска вместо слова "True" передать "False", то видео с траекториями не будет сохранено, за счет этого программа выполнится немного быстрее.
+| Model | Architecture | mAP@50 (box) | mAP@50 (pose) | Weights |
+| --- | --- | --- | --- | --- |
+| ResNet polygon | keypointrcnn_resnet50_fpn | 0.92 | 0.90 | [download](https://disk.yandex.ru/d/vnEd-Xv2X5GUcQ) |
+| YOLOv8-nano polygon | yolov8-nano-pose | 0.933 | 0.951 | [download](https://disk.yandex.ru/d/dYfECuAn1LKbXQ) |
+| YOLOv8-medium polygon | yolov8-medium-pose | 0.929 | 0.943 | [download](https://disk.yandex.ru/d/TthzS4HOE_Fc8w) |
+| YOLOv8-medium sand | yolov8-medium-pose | 0.914 | 0.932 | [download](https://disk.yandex.ru/d/AzBOkhpEeSaCuA) |
+| YOLOv8-medium polygon + sand + birch | yolov8-medium-pose | 0.90 | 0.93 | [download](https://disk.yandex.ru/d/MfgvEXvYyyEk-A) |
+| YOLOv8-medium natural substrate | yolov8-medium-pose | 0.71 | 0.81 | [download](https://disk.yandex.ru/d/KHBBJXmGUqsvxw) |
 
-### Шаг 3: Область подсчета
-Для того чтобы выбрать область подсчета нужно запустить сценарий *mouse_event.py*. Для этого скопируйте следующий код в командную строку:
-    
-    python3 mouse_event.py --video_path /home/ubuntu/Documents/Leto2022/video.mp4
-    
-После запуска, у вас откроется кадр из видеозаписи, на котором вам нужно двойными левыми кликами выбрать четыре точки, внутри которых будет вестись подсчет, если вы случайно поставили точку не в том месте, вы можете отменить последний выбор двойным нажатием на колесико мыши. Как только вы выберите все точки, область обведется зеленой линией и будет вам показана еще раз, если область отмечена верно, вам нужно нажать Enter и программа завершится и в папке создастся файл "plos.yml" в котором будут прописаны координаты выбранной области. Если же вы хотите исправить область, вам нужно нажать Esc и запустить программу еще раз.
+The full table, the comparison with the datasets and the folder layout are on the
+page [Models](docs/en/models.md).
 
-### Шаг 4: Динамическая плотность
-Теперь у вас есть все материалы, чтобы автоматически рассчитать динамическую плотность. Для этого запустите программу *dynamic_density.py*, передав туда путь до траекторий в текстовом виде, путь до координат области подсчета, и путь до исходного видео, вот так:
+## Repository structure
 
-    python3 dynamic_density.py --tracks_path /home/ubuntu/Documents/Leto2022/video_tracks.txt --coord_yaml /home/ubuntu/Documents/Leto2022/plos.yml --input_video_path /home/ubuntu/Documents/Leto2022/video.mp4
-    
-Вам выведется график подсчета динамической плотности.
-## Инструкция по подсчету средней скорости
-**ВНИМАНИЕ, ДАННАЯ ИНСТРУКЦИЯ ПРЕДНАЗНАЧЕНА ДЛЯ ЗАПУСКА НА ОС LINUX**
-### Шаг 1 индентичен шагу 1 при подсчете динамической плотности
+```
+ant_detection/
+├── gui/                  # PyQt5 desktop application
+├── detection/
+│   ├── yolo/             # YOLOv8: inference, training, dataset preparation
+│   └── resnet/           # Keypoint R-CNN (ResNet-50): model, training, testing
+├── tracking/             # extended Kalman filter tracker
+├── analysis/             # dynamic density, mean speed, traffic intensity, coordinates
+├── tools/                # annotation parser, metrics, helper scripts
+├── installers/           # Windows / Linux installers, requirements, exe builder
+├── docs/
+│   ├── en/               # documentation in English
+│   └── ru/               # documentation in Russian
+├── assets/images/        # screenshots and diagrams
+├── best_model/           # downloaded weights (not in git)
+└── README.md / README.ru.md
+```
 
-### Шаг 2: Преобразование в реальные координаты
-Для того, чтобы скорость была в реальных единицах измерение, а не в пикселях, нужно выполнить преобразование детекций в реальные координаты. Для этого нужно запустить файл *from_pixels_to_real_coords.py*, вот так:
+A detailed description of every folder and file is in the
+[developer guide](docs/en/developers.md).
 
-    python3 from_pixels_to_real_coords.py --video_path /home/ubuntu/Documents/Leto2022/video.mp4 --num_points 10 --action 'GM'
-    
-параметр num_points означает количество точек, которым нужно присвоить реальные координаты. Минимально нужно обозначить 4 точки. По окончании работы программы вы получите матрицу преобразования в файле "video_real_coords_matrix.yml" и точки сопоставления координат в файле "video_real_coords.yml".
+## Documentation
 
-Затем нужно запустить эту же программу еще раз, но с другими параметрами, вот так:
+| Page | Content |
+| --- | --- |
+| [GUI guide](docs/en/gui.md) | how to process a video in the desktop application |
+| [Installation on Windows](docs/en/install-windows.md) | Python, installer, models, .exe |
+| [Installation on Ubuntu](docs/en/install-ubuntu.md) | system packages, installer, GPU |
+| [CUDA installation](docs/en/install-cuda.md) | driver, CUDA toolkit, PyTorch build |
+| [Running scripts](docs/en/scripts.md) | the full pipeline from the command line |
+| [Training](docs/en/training.md) | fine-tuning YOLOv8 and ResNet on your own data |
+| [Labelling rules](docs/en/labeling.md) | Label Studio setup and annotation rules |
+| [Models](docs/en/models.md) | model zoo, download links, folder layout |
+| [Developer guide](docs/en/developers.md) | architecture, every script and its parameters |
 
-    python3 from_pixels_to_real_coords.py --video_path /home/ubuntu/Documents/Leto2022/video.mp4 --action 'T'
-    
-по окончании работы программе в файле "video_real_coords.yml" будут детекции, преобразованные в реальные координаты.
+## Requirements
 
-### Шаг 3: Траектории
-Чтобы получить траектории в реальных координатах, нужно запустить запустить файл *ekf_tracker_test.py*. В командную строку нужно вбить следующую строку:
+| Component | Minimum | Recommended |
+| --- | --- | --- |
+| OS | Windows 10 / Ubuntu 20.04 | Windows 11 / Ubuntu 22.04 |
+| Python | 3.10 | 3.12 |
+| RAM | 8 GB | 16 GB |
+| Disk | 5 GB + space for videos | SSD |
+| GPU | not required | NVIDIA with CUDA |
 
-    python3 ekf_tracker_test.py --yaml_path /home/ubuntu/Documents/Leto2022/video_real_coords.yml --video_path /home/ubuntu/Documents/Leto2022/video.mp4 --min_score 0.9 --visualisation True
-    
-По завершении выполнения программы в папке с исходным видео появится два новых файла: *video_tracks.mp4* - видео с нарисованными траекториями и *video_tracks.txt* - траектории в текстовом виде для анализа следующей программой. Если в строке запуска вместо слова "True" передать "False", то видео с траекториями не будет сохранено, за счет этого программа выполнится немного быстрее.
-    
-### Шаг 4: Скорости
-Для того, чтобы получить результаты анализа скоростей муравьев, нужно запустить программу *mean_speed.py*, передав туда путь до троекторий в текстовом виде, вот так:
+On a CPU, YOLO processes roughly 1–2 frames per second (12 crops per frame);
+a GPU gives a 5–20× speed-up. The ResNet model is several times slower than YOLO.
 
-    python3 mean_speed.py --tracks_path /home/ubuntu/Documents/Leto2022/video_tracks.txt
-    
-По окончании обработки, вы получите файл формата "video_speed.xlsx" содержающую информацию по каждой особи в следующем виде:
+## Good to know
 
-| Муравей | Цвет (hex) | Время начала отслеживания (c) | Длина пути (м) | Время остановок (с) | Время пути (с) | Средняя скорость с остановками (м/c) | Средняя скорость без остановок (м/c) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-Ячейки второго столбика будут окрашены в тот же цвет, что и траектории соответствующего муравья на видео.
-
-## Инструкция по подсчету интенсивности движения
-**ВНИМАНИЕ, ДАННАЯ ИНСТРУКЦИЯ ПРЕДНАЗНАЧЕНА ДЛЯ ЗАПУСКА НА ОС LINUX**
-Интенсивность движения представляет из себя среднее количество муравьев, пересекающих обозначенную линию в обе стороны за минуту.
-### Шаг 1 индентичен шагу 1 при подсчете динамической плотности
-### Шаг 2 и 3 индентичен соответствующим шагам при подсчете скоростей
-### Шаг 4: интенсивность на дорогах
-Для того, чтобы получить данное значение, нужно запустить программу *traffic_intensity.py*, передав туда путь до видеофайла, для которого требуется выполнить подсчет, вот так:
-    
-    python3 traffic_intensity.py --video_path /home/ubuntu/Documents/Leto2022/video.mp4
-    
-Для начала, вам будет выведен кадр, на котором нужно будет выделить две точки, чтобы обозначить линию, по которой будут считаться пересечения. По окончании обработки, искомое значение будет выведено в консоль.
-
-## Инструкция по запуску скриптов
-Файлы *engine.py*, *group_by_aspect_ratio.py*, *presets.py*, *train.py*, *transforms.py*, *utils.py*, *coco_eval.py*, *coco_utils.py* используются для обучения и тестирования модели детектора.
-
-Обучение и тестирование модели рекомендуется выполнять используя вычисления *cuda*. Инструкция по установке находится в [файле](./how_to_install_cuda.md).
-    
-### parser.py
-Этот скрипт разбирает аннотации из *.json* файла (сгенерированным приложением *Label Studio*) на файлы с ключевыми точками и боксами для каждого изображения формата *.txt*. В директории должна быть папка images, в которой лежат все изображения. Скрипт создаст в указанной директории еще две папки:
-1. *bboxes* - папка с файлами для каждого изображения, с соответствующими ему координатами обрамляющих рамок объектов. Файлы формата *.txt*. В каждой строке координаты в слеующем порядке: *xmin*, *ymin*, *xmax*, *ymax*.
-2. keypoints -папка с файлами для каждого изображения, с соответствующими ему координатами ключевых точек объектов. Файлы формата *.txt*. В каждой строке координаты в следующем порядке: *x_abdomen*, *y_abdomen*, *x_hed*, *y_head*.
-
-Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *root_path*. Полный путь к директории, в которой будут сохранены распарсенные данные. В этот папке должна быть папка с именем *images*, со всеми изображениями, по которым есть разметка в *JSON* файле. type = str.
-- *json_path*. Полный путь к *JSON* файлу, что нужно распарсить. type = str.
-
-### universal_intersection.py
-Создает набор данных для обучения модели. Разрезает исходные изображение на 4 части, с пересечением, и изменяет координаты ключевых точек и ограничивающих боксов. 
-
-Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *old_root*. Полный путь к директории, с исходными данными, внутри которой папки: *images*, *keypoints*, *bboxes*. type = str.
-- *new_root*. Полный путь к директории, где будут сохранены новые данные. type = str.
-- *overlay_w*. Количество пикселей, которые пересекают изображения по оси X. type = int.
-- *overlay_h*. Количество пикселей, которые пересекают изображения по оси Y. type = int.
-- *splits_vertical*. Количество частей, на которое будет разделено изображение по ширине. type = int.
-- *splits_horizontal*. Количество частей, на которое будет разделено изображение по высоте. type = int.
-
-### RCNN_model.py
-Класс *COCOeval* настроен на поиск 17 ключевых точек. Для данной работы нам необходимо находить только две точки, поэтому перед запуском убедитесь, что в файле *coco_eval.py* строка:
-
-    self.coco_eval[iou_type] = COCOeval(coco_gt, iouType=iou_type)
-    
-Закомментирована и заменена следующим блоком:
-    
-    coco_eval = COCOeval(coco_gt, iouType=iou_type)
-    coco_eval.params.kpt_oks_sigmas = np.array([.5, .5]) / 10.0
-    self.coco_eval[iou_type] = coco_eval
-
-Скрипт обучает модель, по окончании, сохраняет веса обученной модели в папку с именем времени запуска обучения. Нужно передать параметры **в следующем порядке**:
-- *root_path*. Укажите абсолютный путь к корневой папке, где находятся папки с данными для обучения (с именем *Train_data*) и тестирования (*Test_while_train_data*). Оба набора данных должны быть с разрезанными изображениями. type = str.
-- *num_epoch*. Укажите количество эпох для обучения. type = int.
-- *train_batch_size*. Укажите размер батча для обучения. type = int.
-- *test_batch_size*. Укажите размер батча для тестирования. type = int.
-- *device*. Передайте 'cpu' в качестве параметра, чтобы обучение происходило на процессоре или 'gpu', чтобы вычисление происходило на видеокарте *Nvidia*. type = str.
-- *optim*. Параметр оптимизатора, на текущий момент доступен только SGD. type = str.
-- *learning_rate*. Задайте скорость обучения. type = float.
-- *weight_decay*. Параметр добавляет штраф L2 к стоимости, что может привести к уменьшению веса модели. type = float.
-- *lr_step*. Шаг, с которым скорость обучения будет уменьшаться. type = int.
-
-### universal_RCNN_test.py
-Скрипт теститует модель на выбор: на отдельном изображении, на пакете изображений или на видео.
-
-Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *test_data_path*. Полный путь к изображени, к видео, или к папке с изображениями. type = str.
-- *model_path*. Полный путь к файлу с весами модели (расширение *.pth*). type = str.
-- *draw_targets*. Флаг, отвечающий за прорисовку таргетов. True - нарисует таргеты, False - нет. type = bool. **Внимание! Если хотите выполнить предсказания на видео, передайте False**
-- *conf_threshold*. Порог уверенности для боксов. type = float.
-- *nms_threshold*. Порог NMS(Non maximum supression) для боксов. type = float.
-- *iou_threshold*. Порог IoU(intersection over union) для боксов. type = float.
-- *overlay_w*. Количество пикселей, которые пересекают изображения по оси X. type = int.
-- *overlay_h*. Количество пикселей, которые пересекают изображения по оси Y. type = int.
-- *splits_vertical*. Количество частей, на которое будет разделено изображение по ширине. type = int.
-- *splits_horizontal*. Количество частей, на которое будет разделено изображение по высоте. type = int.
-
-### ekf_tracker_test.py
-Скрипт обрабатывает видео на предмет сопоставления детекций между кадрами. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *yaml_path*. Полный путь до файла с предсказаниями детектора. type = str.
-- *video_path*. Полный путь до оригинального видео. type = str.
-- *min_score*. Минимальное значение уверенности в том, что детекция является муравьем. type = float.
-- *visualisation*. Параметр, определяющий будут ли пошагово визуализироваться результаты (True), либо же без визуализации траектории будут записаны в файл (False). type = bool.
-
-## Инструкция по запуску скриптов второстепенной важности
-### augmentation.py
-Скрипт для увеличения данных обучения. Выделяет области муравьев бОльшего масштаба и переводит аннотации под новые изображения. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *new_root_path*. Полный путь до папки, где будет создан новый датасет.
-- *old_root_path*. Полный путь до папки, где находится оригинальный датасет с аннотациями.
-
-### data_generator.py
-Скрипт для генераци синтетических данных, для тестирования модели. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *root_path*. Полный путь до корневой папки проекта. type = str
-- *background_path*. Полный путь до папки, содержащей картинки заднего фона. type = str.
-- *amound_of_data*. Количество изображений, которые нужно сгенерировать. type = int.
-- *im_size*. Размер генерируемых изображений. type = tuple.
-- *min_ants*. Минимальное количество муравьев на одной изображении. type = int.
-- *max_ants*. Максимальное количество муравьев на одной изображении. type = int.
-- *min_body_r*. Минимальный радиус тела муравья. type = int.
-- *max_body_r*. Максимальный радиус тела муравья. type = int.
-- *p*. Коэффициент, отображающий отношение размера головы к размеру брюшка. type=float.
-- *gauss_var_min*. Левая граница дисперсии распределения Гаусса. type = int.
-- *gauss_var_max*. Правая граница дисперсии распределения Гаусса. type = int.
-
-### dynamic_density.py
-Скрипт для подсчета динамической плотности в выбранном на видео участке. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *tracks_yaml*. Полный путь до файла с траекториями. type = str.
-- *coord_yaml*. Полный путь до файла с координатами области. type = str.
-- *input_video_path*. Полный путь до видео. type = str.
-- *csv_path*. Полный путь до таблицы с результатами, посчитанные биологами (для получения графика сравнения, результаты автоматического подсчета вы получите всегда). type = str.
-
-### error.py
-Скрипт, считающий ошибку определения параметров детектором. Нужна, для заполнени матрицы *R* в фильтре Калмана. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *test_data_path*. Полный путь до датасета, для которого будет посчитала ошибка. type = str.
-- *model_path*. Полный путь до файла с весами модели. type = str.
-- *conf_threshold*. Порог уверенности для ограничивающих рамок. type = float.
-- *nms_threshold*. Порог коэффициента *NMS* для ограничивающих рамок. type = float.
-- *iou_threshold*. Порог коэффициента *IOU* для ограничивающих раомк на границы пересечения. type=float.
-- *overlay_w*. Количество пикселей, которые пересекают изображения по оси X. type = int.
-- *overlay_h*. Количество пикселей, которые пересекают изображения по оси Y. type = int.
-- *splits_vertical*. Количество частей, на которое будет разделено изображение по ширине. type = int.
-- *splits_horizontal*. Количество частей, на которое будет разделено изображение по высоте. type = int.
-
-### evaluate.py
-Скрипт, считающий точность всех моделей на разных датасетах. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *models_path*. Полный путь до папки, где лежат папки с весами моделей. type = str.
-- *iuo_tresh*. Пороговое значение *IoU* для определения детекции к *true positive* или *false negative*. type=float
-- *conf_threshold*. Порог уверенности для ограничивающих рамок. type = float.
-- *nms_threshold*. Порог коэффициента *NMS* для ограничивающих рамок. type = float.
-- *iou_threshold*. Порог коэффициента *IOU* для ограничивающих раомк на границы пересечения. type = float.
-- *overlay_w*. Количество пикселей, которые пересекают изображения по оси *X*. type = int.
-- *overlay_h*. Количество пикселей, которые пересекают изображения по оси *Y*. type = int.
-- *splits_vertical*. Количество частей, на которое будет разделено изображение по ширине. type = int.
-- *splits_horizontal*. Количество частей, на которое будет разделено изображение по высоте. type = int.
-
-### frame_by_frame.py
-Скрипт, позволяющий визуализировать предсказания из файла покадрово, переключая кадры стрелочками. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *video_path*. Полный путь до видео. type = str.
-- *yaml_path*. Полный путь до файла с детекциями. type = str.
-
-### from_pixels_to_real_coords.py
-Скрипт, позволяющий перевести детекции из координат изображения в реальные координаты. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**:
-- *video_path*. Полный путь до видео, для которого нужно провести анализ. type = str.
-- *num_points*. Количество точек, для которых будет выполнено сопоставление. type = int.
-- *action*. Если передать значение 'GM' то программа запустится в режиме выбора точек и присвоения им реальных значений, и результатом выполнения будет файл с матрицей преобразования. Если передать 'T', то программа переведет координаты детекций в реальные. type = str.
-
-### mAP.py
-Скрипт, позволяющий измерить точность детектора по критерию *Average Precision*. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *test_path*. Полный путь до датасета. type = str.
-- *iuo_tresh*. Пороговое значение *IoU* для определения детекции к *true positive* или *false negative*. type=float
-- *model_path*. Полный путь до файла с весами модели. type = str.
-- *conf_threshold*. Порог уверенности для ограничивающих рамок. type = float.
-- *nms_threshold*. Порог коэффициента *NMS* для ограничивающих рамок. type = float.
-- *iou_threshold*. Порог коэффициента *IOU* для ограничивающих раомк на границы пересечения. type = float.
-- *overlay_w*. Количество пикселей, которые пересекают изображения по оси *X*. type = int.
-- *overlay_h*. Количество пикселей, которые пересекают изображения по оси *Y*. type = int.
-- *splits_vertical*. Количество частей, на которое будет разделено изображение по ширине. type = int.
-- *splits_horizontal*. Количество частей, на которое будет разделено изображение по высоте. type = int.
-
-### mean_speed.py
-Анализирует траектории для подсчета средней скорости, перемещений и т.п. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *tracks_path*. Полный путь, до траекторий, которые были построены по детекциям в реальных координатах. type = str. 
-Результатом работы программы будет файл формата *.csv*, в котором будет информация о скорости и перемещении каждого муравья.
-
-### traffic_intensity.py
-Анализирует траектории для подсчета интенсивности движения на дорогах. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *video_path*. Полный путь, до видеофайла, для которого требуется выполнить подсчет. type = str. 
-Результатом работы программы будет строка в консоли, содержащая информацию о количестве муравьев, пересекших линию в обоих направлениях. 
-
-### motp_mota.py
-***для проверки работы детектора, не протестировано***
-
-### mouse_event.py
-Скрипт, позволяющий выбрать область на видео, где будет производиться подсчет динамической области. Сохраняет координаты области в файл формата *plos.yml* в директории нахождения видеофайла. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *video_path*. Полный путь до видео, на котором нужно выбрать область. type = str.
-
-### PDJ.py
-Скрипт предназначен для рассчета точности определения ключевых точек моделью по критерию *PDJ*.Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *test_data_path*. Полный путь к папке с изображениями. type = str.
-- *model_path*. Полный путь к файлу с весами модели (расширение *.pth*). type = str.
-- *conf_threshold*. Порог уверенности для боксов. type = float.
-- *nms_threshold*. Порог NMS(Non maximum supression) для боксов. type = float.
-- *iou_threshold*. Порог IoU(intersection over union) для боксов. type = float.
-- *overlay_w*. Количество пикселей, которые пересекают изображения по оси X. type = int.
-- *overlay_h*. Количество пикселей, которые пересекают изображения по оси Y. type = int.
-- *splits_vertical*. Количество частей, на которое будет разделено изображение по ширине. type = int.
-- *splits_horizontal*. Количество частей, на которое будет разделено изображение по высоте. type = int.
-
-### read_tracks_from_yml.py
-Скрипт, визуализирующий треки из файла, полученного после обработки фильтром Калмана. Чтобы запустить скрипт, нужно передать параметры **в следующем порядке**: 
-- *yml_path*. Полный путь до файла с траекториями. type = str.
-- *yml_path*. Полный путь до видео. type = str.
+* **File names** must be in Latin letters, without spaces and without the
+  characters `/ ' " _` — some libraries cannot open such paths.
+* **Do not delete the `tmp/` folder** next to a processed video: it keeps the
+  detections, the tracks and the transformation matrix. Re-processing the same
+  video with another task then takes seconds instead of hours.
+* **12 crops are mandatory.** The detectors were trained on 12 overlapping
+  fragments; changing the split at inference time reduces the accuracy.
+* All instructions are available in **English and Russian** — use the language
+  link at the top of every page.

@@ -1,0 +1,18 @@
+# Keep the line endings of the scripts usable on the target OS:
+# the Linux installer and the run script must stay LF even if the repository is
+# checked out on Windows with core.autocrlf=true.
+* text=auto
+*.py    text eol=lf
+*.md    text eol=lf
+*.sh    text eol=lf
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.txt   text eol=lf
+*.ui    text eol=lf
+*.ico   binary
+*.png   binary
+*.jpg   binary
+*.pt    binary
+*.pth   binary
