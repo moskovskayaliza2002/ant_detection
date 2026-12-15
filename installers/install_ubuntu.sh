@@ -37,15 +37,15 @@ echo "ant_detection installer (Linux)"
 echo "Project: $ROOT"
 
 # ---------------------------------------------------------------- Python ----
-step "Looking for Python 3.10 - 3.12"
+step "Looking for Python 3.12"
 BASE_PY="$(command -v python3 || true)"
 [[ -n "$BASE_PY" ]] || fail "python3 was not found. Install it with: sudo apt install python3 python3-venv python3-pip"
 
 VERSION="$("$BASE_PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 MAJOR="${VERSION%%.*}"
 MINOR="${VERSION##*.}"
-if [[ "$MAJOR" -ne 3 || "$MINOR" -lt 10 || "$MINOR" -gt 12 ]]; then
-    fail "Python $VERSION found, but Python 3.10-3.12 is required."
+if [[ "$MAJOR" -ne 3 || "$MINOR" -ne 12 ]]; then
+    fail "Python $VERSION found, but Python 3.12 is required."
 fi
 ok "Using Python $VERSION ($BASE_PY)"
 

@@ -484,9 +484,12 @@ class multiEKF(object):
     def draw_tracks_cv2(self, frame, color = None):
         image = frame
         for ekf in self.EKFS:
-            # Unconfirmed tracks are short fragments; drawing them looked like a
-            # second trajectory on the same ant.  Only real tracks are drawn.
-            if not ekf.is_confirmed():
+            # Two visualisation modes:
+            #   check_status=True  — evaluation mode: confirmed and unconfirmed
+            #                        tracks are drawn in different colours;
+            #   check_status=False — each confirmed track has its own colour.
+            # Unconfirmed fragments are not part of the analysis results.
+            if not ekf.is_confirmed() and not self.check_status:
                 continue
             track = np.array(ekf.track).astype(float)
             points = np.array(track[:,[0,1]], dtype='float32')

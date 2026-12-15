@@ -24,7 +24,7 @@ requirements file, only the commands are different.
 | Component | Requirement |
 | --- | --- |
 | OS | Ubuntu 20.04 / 22.04 / 24.04, 64-bit |
-| Python | 3.10, 3.11 or 3.12 (`python3 --version`) |
+| Python | 3.12 (`python3 --version`) |
 | Disk space | ~5 GB for the environment, plus space for videos and results |
 | RAM | 8 GB minimum, 16 GB recommended |
 | GPU | optional, NVIDIA + driver + CUDA (see [section 8](#8-cuda-and-pytorch)) |

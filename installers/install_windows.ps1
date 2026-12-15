@@ -54,12 +54,12 @@ Write-Host "ant_detection installer (Windows)" -ForegroundColor White
 Write-Host "Project: $Root"
 
 # ---------------------------------------------------------------- Python ----
-Write-Step "Looking for Python 3.10 - 3.12"
+Write-Step "Looking for Python 3.12"
 
 $PyPath = $null
 $launcher = Get-Command py -ErrorAction SilentlyContinue
 if ($launcher) {
-    foreach ($version in @("3.12", "3.11", "3.10")) {
+    foreach ($version in @("3.12")) {
         try {
             $candidate = & py "-$version" -c "import sys; print(sys.executable)" 2>$null
             if ($LASTEXITCODE -eq 0 -and $candidate) {
@@ -74,13 +74,13 @@ if (-not $PyPath) {
     if ($python) { $PyPath = $python.Source }
 }
 if (-not $PyPath) {
-    Fail "Python was not found. Install Python 3.10-3.12 from https://www.python.org/downloads/windows/ and enable 'Add python.exe to PATH'."
+    Fail "Python was not found. Install Python 3.12 from https://www.python.org/downloads/windows/ and enable 'Add python.exe to PATH'."
 }
 
 $pyVersion = & $PyPath -c "import sys; print('%d.%d' % sys.version_info[:2])"
 $pyMajor, $pyMinor = $pyVersion.Split(".")
-if ([int]$pyMajor -ne 3 -or [int]$pyMinor -lt 10 -or [int]$pyMinor -gt 12) {
-    Fail "Python $pyVersion found at $PyPath, but Python 3.10-3.12 is required."
+if ([int]$pyMajor -ne 3 -or [int]$pyMinor -ne 12) {
+    Fail "Python $pyVersion found at $PyPath, but Python 3.12 is required."
 }
 Write-Ok "Using Python $pyVersion ($PyPath)"
 

@@ -1,4 +1,4 @@
-# Linux dependencies for ant_detection (Python 3.10 - 3.12).
+# Linux dependencies for ant_detection (Python 3.12).
 #
 # PyTorch is installed separately by the installer, because the wheel depends on
 # the graphics card (CPU / CUDA). The lines below are kept so that a plain

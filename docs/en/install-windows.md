@@ -25,7 +25,7 @@ The whole procedure takes 15–40 minutes, most of it is downloading PyTorch.
 | Component | Requirement |
 | --- | --- |
 | OS | Windows 10 or 11, 64-bit |
-| Python | 3.10, 3.11 or 3.12 (64-bit) |
+| Python | 3.12 (64-bit) |
 | Disk space | ~5 GB (virtual environment + PyTorch), plus space for videos and results |
 | RAM | 8 GB minimum, 16 GB recommended |
 | GPU | optional, NVIDIA with a recent driver; otherwise the CPU is used |
@@ -77,7 +77,7 @@ Open the folder `C:\ant_detection\installers` and double-click **`install_window
 
 The installer will:
 
-1. find Python 3.10–3.12;
+1. find Python 3.12;
 2. create the virtual environment `C:\ant_detection\.venv`;
 3. update `pip`, `setuptools` and `wheel`;
 4. install PyTorch: the CUDA build if an NVIDIA card is found, otherwise the CPU build;
@@ -209,7 +209,7 @@ The installer does exactly the same, so both methods produce identical environme
 | `torch.cuda.is_available()` returns `False` | The NVIDIA driver is older than the installed CUDA build. Update the driver from <https://www.nvidia.com/drivers>, or run the installer again — it picks the CUDA build that the driver supports |
 | `Could not find a version that satisfies the requirement torchvision` | Temporary problem of `download.pytorch.org`: the index page of torchvision returns no files for a while. The installer installs torch and torchvision separately and retries; simply run it again in a minute, or use `install_windows.bat -Cuda cu124` |
 | `ImportError: DLL load failed` for PyTorch | Install the Microsoft Visual C++ Redistributable 2015–2022 (x64) |
-| `pycocotools` fails to build | Install “Build Tools for Visual Studio” with the “Desktop development with C++” workload, or use Python 3.10–3.12 for which wheels exist |
+| `pycocotools` fails to build | Install “Build Tools for Visual Studio” with the “Desktop development with C++” workload, or use Python 3.12, for which wheels exist |
 | Video is not displayed in the GUI | Install [VLC](https://www.videolan.org/vlc/) and the [K-Lite Codec Pack](https://codecguide.com/download_k-lite_codec_pack_full.htm) (choose VLC as the player during setup) |
 | The GUI starts but no model is found | Check the `best_model` structure from section 5 |
 | The window opens and closes immediately | Start `installers\run_gui.bat` from the command prompt to see the error message |

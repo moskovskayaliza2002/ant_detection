@@ -30,6 +30,33 @@ Download them from the links below and put them into `best_model/`.
 | Sand or birch substrate | `yolo8m_sand` / `yolo8m_polygon_sand_birch` |
 | Natural (forest) substrate | `yolo8m_naturate_substrate` (YOLO only) |
 
+## Fine-tuning on a new substrate
+
+The polygon YOLOv8 model can be fine-tuned for a new substrate: about **20
+labelled images** are enough. The annotation rules are in
+[Labelling rules](labeling.md), the training procedure is in
+[Training](training.md). Ready-made models for sand and birch are in the model
+zoo (`yolo8m_sand`, `yolo8m_polygon_sand_birch`).
+
+Examples of the system on sand and on birch:
+
+<table>
+<tr>
+<td><img src="../../assets/gifs/sand_tracks.gif" alt="Tracks on sand" width="420"></td>
+<td><img src="../../assets/gifs/birch_tracks.gif" alt="Tracks on birch" width="420"></td>
+</tr>
+</table>
+
+Two visualisation modes are available:
+
+* **Evaluation mode** (*sand_tracks*, `--check_status True` in the tracking
+  script): the tracks of confirmed ants and the unconfirmed fragments are drawn
+  in different colours. Only confirmed tracks are used for the quantitative
+  characteristics, so this mode shows how the tracker works and helps to evaluate
+  it.
+* **Unique colours** (*birch_tracks*, default, also used in the GUI): every ant
+  is drawn in its own colour — a visual auxiliary tool for biologists.
+
 Processing time of one image (12 crops), measured on the released models:
 
 | Model | CPU i5-9400F | GPU RTX 2060 SUPER |

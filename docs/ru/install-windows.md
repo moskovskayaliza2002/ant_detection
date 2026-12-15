@@ -26,7 +26,7 @@ PyTorch.
 | Компонент | Требование |
 | --- | --- |
 | ОС | Windows 10 или 11, 64-бит |
-| Python | 3.10, 3.11 или 3.12 (64-бит) |
+| Python | 3.12 (64-бит) |
 | Место на диске | ~5 ГБ (окружение + PyTorch), плюс место под видео и результаты |
 | ОЗУ | минимум 8 ГБ, рекомендуется 16 ГБ |
 | Видеокарта | не обязательна; NVIDIA с актуальным драйвером — если есть |
@@ -79,7 +79,7 @@ git clone <адрес-репозитория> C:\ant_detection
 
 Установщик:
 
-1. найдёт Python 3.10–3.12;
+1. найдёт Python 3.12;
 2. создаст виртуальное окружение `C:\ant_detection\.venv`;
 3. обновит `pip`, `setuptools` и `wheel`;
 4. установит PyTorch: сборку с CUDA, если найдена видеокарта NVIDIA, иначе — CPU;
@@ -212,7 +212,7 @@ python gui\desktop.py
 | `Could not find a version that satisfies the requirement torchvision` | Временная проблема `download.pytorch.org`: страница индекса torchvision некоторое время не отдаёт файлы. Установщик ставит torch и torchvision раздельно и повторяет попытку; просто запустите его снова через минуту или используйте `install_windows.bat -Cuda cu124` |
 | `torch.cuda.is_available()` возвращает `False` | Драйвер NVIDIA старее установленной CUDA-сборки. Обновите драйвер с <https://www.nvidia.com/drivers> или запустите установщик снова — он подберёт сборку под драйвер |
 | `ImportError: DLL load failed` для PyTorch | Установите Microsoft Visual C++ Redistributable 2015–2022 (x64) |
-| `pycocotools` не собирается | Поставьте «Build Tools for Visual Studio» с компонентом «Desktop development with C++» или используйте Python 3.10–3.12, для которых есть готовые колёса |
+| `pycocotools` не собирается | Поставьте «Build Tools for Visual Studio» с компонентом «Desktop development with C++» или используйте Python 3.12, для которого есть готовые колёса |
 | Видео не отображается в интерфейсе | Установите [VLC](https://www.videolan.org/vlc/) и [K-Lite Codec Pack](https://codecguide.com/download_k-lite_codec_pack_full.htm) (при установке выберите плеером VLC) |
 | Интерфейс запускается, но модель не находится | Проверьте структуру `best_model` из раздела 5 |
 | Окно открывается и сразу закрывается | Запустите `installers\run_gui.bat` из командной строки, чтобы увидеть текст ошибки |
