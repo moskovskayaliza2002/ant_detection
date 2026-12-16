@@ -8,6 +8,11 @@
 #
 set -euo pipefail
 
+# A sourced ROS environment adds its packages to PYTHONPATH.  The clean project
+# virtual environment would then see launch-ros without its dependencies and pip
+# reports a false conflict; the project does not use ROS, so clear the variables.
+unset PYTHONPATH PYTHONHOME || true
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VENV="$ROOT/.venv"
 PYTHON="$VENV/bin/python"
@@ -169,6 +174,14 @@ if [[ -n "$CUDA_TAG" ]] && ! "$PYTHON" -c "import torch, sys; sys.exit(0 if torc
     echo "The NVIDIA driver is probably older than CUDA $CUDA_TAG."
     echo "Update the driver and run the installer again, or use the CPU build:"
     echo "  ./installers/install_ubuntu.sh --cpu"
+fi
+
+# The video preview in the GUI is decoded by GStreamer (Qt Multimedia).
+if ! command -v gst-inspect-1.0 >/dev/null 2>&1 || ! gst-inspect-1.0 avdec_h264 >/dev/null 2>&1; then
+    echo
+    echo "NOTE: the GStreamer H.264/MP4 decoder was not found — the video preview in the GUI may not work."
+    echo "      Install it with:"
+    echo "      sudo apt install gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-tools"
 fi
 
 cat <<EOF

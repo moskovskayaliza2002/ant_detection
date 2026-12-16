@@ -44,7 +44,17 @@ sudo apt install -y libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0 \
                     libegl1 libxrandr2 libxi6 libsm6 libice6
 ```
 
-Для воспроизведения видео в интерфейсе удобно иметь `vlc` и `ffmpeg`:
+Видео в интерфейсе воспроизводится через GStreamer (Qt Multimedia). Если не
+установлен декодер H.264/MP4, предпросмотр остаётся чёрным, а Qt пишет
+`No decoder available for type 'video/mpeg...'`; поставьте плагины:
+
+```bash
+sudo apt install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+                    gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+                    gstreamer1.0-libav gstreamer1.0-tools
+```
+
+`ffmpeg` и `vlc` — необязательные помощники для просмотра видео вне приложения:
 
 ```bash
 sudo apt install -y ffmpeg vlc
@@ -143,3 +153,5 @@ python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
 | `torch.cuda.is_available()` возвращает `False` | Сборка PyTorch не соответствует драйверу; переустановите PyTorch с CUDA-версией, поддерживаемой драйвером (см. [Установка CUDA](install-cuda.md)) |
 | Удалённый сервер без дисплея | Интерфейсу нужен дисплей. Используйте X11 forwarding (`ssh -X`) или запускайте скрипты из командной строки (см. [Запуск скриптов](scripts.md)) |
 | `Permission denied` при запуске .sh | `chmod +x installers/*.sh` |
+| Видео в предпросмотре чёрное; `No decoder available for type 'video/mpeg...'` или `Your GStreamer installation is missing a plug-in` | Поставьте плагины GStreamer из раздела 2 (для H.264/MP4 нужен `gstreamer1.0-libav`) |
+| При установке: `launch-ros ... requires pyyaml, which is not installed` | В оболочке активировано окружение ROS (`PYTHONPATH`). Проекту ROS не нужен; текущий установщик сам очищает `PYTHONPATH`. Для старой копии выполните `unset PYTHONPATH` перед установщиком или `installers/install_ubuntu.sh --recreate` |

@@ -13,6 +13,9 @@ from datetime import datetime
 from detection.resnet.engine import train_one_epoch, evaluate
 from torchvision.transforms import functional as F
 from torch.utils.data import Dataset, DataLoader
+# albumentations checks PyPI for updates on import (a warning and a network
+# request); the check is not needed, so it is disabled.
+os.environ.setdefault('NO_ALBUMENTATIONS_UPDATE', '1')
 import albumentations as A # Library for augmentations
 #import resnet.transforms, resnet.utils, resnet.engine, resnet.train
 from detection.resnet import transforms, utils, engine, train
@@ -173,9 +176,11 @@ def get_model(num_keypoints, weights_path=None):
         if not sys.platform.startswith('linux'):
             weights_path = weights_path.replace('\\', '\\\\')
         if not torch.cuda.is_available():
-            state_dict = torch.load(weights_path, map_location=torch.device('cpu'))
+            # weights_only=False is passed explicitly: torch >= 2.6 changes the default
+            # and prints a FutureWarning; the checkpoint is a trusted state_dict.
+            state_dict = torch.load(weights_path, map_location=torch.device('cpu'), weights_only=False)
         else:
-            state_dict = torch.load(weights_path)
+            state_dict = torch.load(weights_path, weights_only=False)
         model.load_state_dict(state_dict)        
         
     return model

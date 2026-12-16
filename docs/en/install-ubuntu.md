@@ -45,7 +45,18 @@ sudo apt install -y libxcb-xinerama0 libxcb-cursor0 libxkbcommon-x11-0 \
                     libegl1 libxrandr2 libxi6 libsm6 libice6
 ```
 
-For video playback in the GUI it is convenient to have `vlc` and `ffmpeg`:
+The video preview in the GUI is decoded by GStreamer (Qt Multimedia). If no
+H.264/MP4 decoder is installed, the preview stays black and Qt prints
+`No decoder available for type 'video/mpeg...'`; install the plugins:
+
+```bash
+sudo apt install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+                    gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+                    gstreamer1.0-libav gstreamer1.0-tools
+```
+
+`ffmpeg` and `vlc` are optional helpers for inspecting the videos outside the
+application:
 
 ```bash
 sudo apt install -y ffmpeg vlc
@@ -144,3 +155,5 @@ python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
 | `torch.cuda.is_available()` is `False` | The installed PyTorch build does not match the driver; reinstall with the CUDA version supported by the driver (`nvidia-smi` shows it), or update the driver (see [CUDA installation](install-cuda.md)) |
 | A remote server without a display | The GUI needs a display. Use X11 forwarding (`ssh -X`), or run the CLI scripts (see [Running scripts](scripts.md)) |
 | `Permission denied` when starting the .sh | `chmod +x installers/*.sh` |
+| Video preview is black; `No decoder available for type 'video/mpeg...'` or `Your GStreamer installation is missing a plug-in` | Install the GStreamer plugins from section 2 (in particular `gstreamer1.0-libav` for H.264/MP4) |
+| During installation: `launch-ros ... requires pyyaml, which is not installed` | The shell has a ROS environment sourced (`PYTHONPATH`). The project does not need ROS; the current installer clears `PYTHONPATH` itself. For an older checkout run `unset PYTHONPATH` before the installer, or `installers/install_ubuntu.sh --recreate` |
